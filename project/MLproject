@@ -1,0 +1,11 @@
+name: wine-quality-experiment
+
+conda_env: conda.yaml
+
+entry_points:
+  main:
+    parameters:
+      max_iter: {type: int, default: 100}
+      solver: {type: str, default: "liblinear"}
+      path: {type: str, default: "../data/winequality-white-prepared.csv"}
+    command: "python train.py --max_iter {max_iter} --solver {solver} --path {path}"

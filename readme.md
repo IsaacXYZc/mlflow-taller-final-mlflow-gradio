@@ -1,0 +1,1 @@
+1. Entrenar el modelo con `.\project -P max_iter=900 -P solver=liblinear` o desde la carpeta project `mlflow run . --max_iter 900 --solver liblinear`
