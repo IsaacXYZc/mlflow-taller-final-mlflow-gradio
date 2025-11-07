@@ -1,4 +1,4 @@
-name: wine-quality-experiment
+name: wine-quality
 
 conda_env: conda.yaml
 

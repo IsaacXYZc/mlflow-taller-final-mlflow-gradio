@@ -6,7 +6,6 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
-from mlflow.exceptions import MlflowException
 
 # Función para parsear argumentos de línea de comandos
 def parse_args():
@@ -16,12 +15,13 @@ def parse_args():
     parser.add_argument("--path", type=str, default="../data/winequality-white-prepared.csv", help="Ruta al archivo de entrenamiento")
     return parser.parse_args()
 
+# mlflow.set_experiment("wine-quality_expe")
 def main():
-    # Obtener argumentos de línea de comandos
     args = parse_args()
     print(f"Parametros: {args}")
-    mlflow.set_experiment("wine_quality_experiment")
 
+
+    # No llames set_experiment(); registra parámetros/artefactos en la run del entorno o crea una run nested:
     with mlflow.start_run() as run:
         # Log de los parámetros
         mlflow.log_param("max_iter", args.max_iter)
@@ -49,7 +49,7 @@ def main():
         
         y_predict = pipe.predict(X_test)
         acc = accuracy_score(y_test, y_predict)
-
+        print("=" * 80)
         print(f"Modelo entrenado con exito")
         print(f"Precisión (Accuracy): {acc:.4f}")
         
@@ -60,6 +60,7 @@ def main():
         # data = pd.DataFrame(data=df, columns=df.columns)
         # data.to_csv("winequality-white-prepared.csv", index=False)
     print("Run ID:", run.info.run_id)
+    print("=" * 80)
         
 if __name__ == "__main__":
     main()
