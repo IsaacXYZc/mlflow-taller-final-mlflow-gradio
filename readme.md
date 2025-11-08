@@ -1,2 +1,3 @@
-1. Entrenar el modelo con `.\project --experiment-name=winequality-exp -P max_iter=900 -P solver=liblinear` o desde la carpeta project `mlflow run . --experiment-name=winequality-exp --max_iter 900 --solver liblinear`
+1. Entrenar el modelo con `mlflow run .\project --experiment-name=winequality-experiment -P max_iter=900 -P solver=liblinear`
 2. Ejecutar la interfaz de gradio con `python gradio_app/app.py`
+3. Abrir la interfaz de mlflow con `mlflow ui`

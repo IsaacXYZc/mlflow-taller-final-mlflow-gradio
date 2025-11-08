@@ -7,12 +7,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
 
+path_data = "../data/winequality-white-prepared.csv"
+
 # Función para parsear argumentos de línea de comandos
 def parse_args():
     parser = argparse.ArgumentParser(description="Ejecutar el proyecto")
     parser.add_argument("--max_iter", type=int, default=100, help="Número máximo de iteraciones")
     parser.add_argument("--solver", type=str, default="liblinear", help="Algoritmo de optimización")
-    parser.add_argument("--path", type=str, default="../data/winequality-white-prepared.csv", help="Ruta al archivo de entrenamiento")
     return parser.parse_args()
 
 # mlflow.set_experiment("wine-quality_expe")
@@ -27,7 +28,7 @@ def main():
         mlflow.log_param("max_iter", args.max_iter)
         mlflow.log_param("solver", args.solver)
         
-        df = pd.read_csv(args.path)
+        df = pd.read_csv(path_data)
         X = df.drop("higth_qualitty", axis=1)
         y = df["higth_qualitty"]
         
