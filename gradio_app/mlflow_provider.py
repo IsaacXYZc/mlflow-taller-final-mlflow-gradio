@@ -39,6 +39,14 @@ def get_available_models(model_name: str = "wine_quality_model"):
         })
     return available_models
 
+def save_explanation_as_artifact(entry_data, explanation: str):
+    mlflow.set_experiment("winequality-experiment-gemini-explanations")
+    with mlflow.start_run(run_name="winequality-prediction-explanation") as run:
+        text = f"Input Data: {entry_data}\n\nExplanation: {explanation}"
+        mlflow.log_text(text, "explanation.txt")
+    return True
+    
+    
 if __name__ == "__main__":
     print("*"*100)
     print(get_available_models())

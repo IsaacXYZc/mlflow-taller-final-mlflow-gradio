@@ -1,7 +1,7 @@
 import gradio as gr
 import mlflow_provider as mlf
 import pandas as pd
-
+import gemini_provider as gem
 REGISTERED_MODEL_NAME = "wine_quality_model"
 AVAILABLE_MODELS = mlf.get_available_models(REGISTERED_MODEL_NAME)
 
@@ -29,10 +29,12 @@ def get_model_from_label(model_label):
         )
     return model
 
-def individual_prediction(*features, model_label):
+def individual_prediction(*features_and_label):
+    *features, model_label = features_and_label
     model = get_model_from_label(model_label)
     predict = model.predict([features])
-    return ("Vino de alta calidad [higth_quality: 1]" if predict[0]==1 else "Vino de baja calidad [higth_quality: 0]")
+    output_text = f"El vino con parametros {features} {'SI' if predict[0]==1 else 'NO'} tiene una alta calidad"
+    return output_text
 
 def batch_prediction_text(text_input, model_label):
     model = get_model_from_label(model_label)
@@ -58,7 +60,6 @@ def batch_prediction_text(text_input, model_label):
     output = df.copy()
     output.insert(0, "high_quality prediction",["Yes" if y_predict[i]==1 else "No" for i in range(len(y_predict))])
 
-
     return output
 
 def batch_prediction_csv(input_csv, model_label):
@@ -71,7 +72,21 @@ def batch_prediction_csv(input_csv, model_label):
 
 
     return output
+ 
+def generate_explanation(prediction_df):
+    if isinstance(prediction_df, pd.DataFrame):
+        prediction_df = prediction_df.to_dict()
+    explanation = gem.get_response(
+        f"En una sola frase para cada predicción, explica por qué se predijo que el vino tiene alta calidad o no, ej:Este vino tiene alta calidad porque presenta alta acidez y bajo contenido de azúcar residual. {prediction_df} "
+    )
+        
+    # output_text = "\n".join(explanations)   
     
+    if mlf.save_explanation_as_artifact(prediction_df, explanation):
+        explanation.join("\n\nExplicación guardada como artefacto en MLflow...")
+    else:
+        explanation.join("\n\nNo se pudo guardar la explicación como artefacto en MLflow...")
+    return explanation
     
 feature_names = [
     "fixed acidity", "volatile acidity", "citric acid", "residual sugar",
@@ -86,16 +101,21 @@ with gr.Blocks() as demo:
     model_dropdown = gr.Dropdown(choices=load_models_options(), label="Seleccione modelo", value=None, interactive=True)
     with gr.Tab("Ingresar datos manualmente"):
         with gr.Row(scale=1):
-            inputs = [gr.Number(label=f, scale=0, min_width=160) for f in feature_names]
+            features = [gr.Number(label=f, scale=0, min_width=160) for f in feature_names]
     
             
         with gr.Column(scale=1):
-            output = gr.Textbox(label="Predicción", placeholder="Resultado aqui...", lines=1, interactive=False)
+            output = gr.Textbox(label="Predicción", placeholder="Resultado aqui...", lines=2, interactive=False)
         
         # Botón de entrenamiento
         button_predict = gr.Button("Predecir")
         
-        button_predict.click( individual_prediction, inputs=[*inputs, model_dropdown], outputs=output)
+        text_explanation = gr.Textbox(label="Explicación", lines=5, placeholder="Aquí va la explicación...", interactive=False)
+        button_generate_explanation = gr.Button("Generar explicación con Gemini AI")
+        
+        
+        button_predict.click( individual_prediction, inputs=[*features, model_dropdown], outputs=output)
+        button_generate_explanation.click(generate_explanation, inputs=output, outputs=text_explanation)
     
     with gr.Tab("Ingresar datos como texto"):
         text_input = gr.Textbox(
@@ -108,7 +128,13 @@ with gr.Blocks() as demo:
         
         button_predict = gr.Button("Predecir")
         
+        text_explanation = gr.Textbox(label="Explicación", lines=5, placeholder="Aquí va la explicación...", interactive=False)
+        button_generate_explanation = gr.Button("Generar explicación con Gemini AI")
+        
+        
         button_predict.click(batch_prediction_text, inputs=[text_input, model_dropdown], outputs=output)
+        button_generate_explanation.click(generate_explanation, inputs=output, outputs=text_explanation)
+        
     
     with gr.Tab("Ingresar datos como csv"):
         file_input = gr.File(label="Sube archivo CSV con datos de vinos")
@@ -116,7 +142,11 @@ with gr.Blocks() as demo:
         
         button_predict = gr.Button("Predecir")
         
+        text_explanation = gr.Textbox(label="Explicación", lines=5, placeholder="Aquí va la explicación...", interactive=False)
+        button_generate_explanation = gr.Button("Generar explicación con Gemini AI")
+        
         button_predict.click(batch_prediction_csv, inputs=[file_input, model_dropdown], outputs=output)
+        button_generate_explanation.click(generate_explanation, inputs=output, outputs=text_explanation)
 
    
     
